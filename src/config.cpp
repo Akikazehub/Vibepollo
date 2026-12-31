@@ -992,6 +992,8 @@ namespace config {
     true,  // keep_sink_default
     true,  // auto_capture
     false,  // audio_sink_capture_only
+    "opus",  // format (Opus, AC-3, or E-AC-3)
+    false,  // high_quality_audio (higher bitrate for negotiated Dolby streams; ignored for Opus)
     true,  // stream_mic (Windows mic uplink; no-op without a platform backend)
     true,  // mic_require_steam
     "Speakers (Steam Streaming Microphone)",  // mic_sink
