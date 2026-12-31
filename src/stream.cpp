@@ -3503,7 +3503,6 @@ namespace stream {
   namespace {
     // Mono Opus @ 48 kHz with 10 ms packets (matches DESCRIBE minptime).
     constexpr int kMicSampleRate = 48000;
-    constexpr int kMicFrameSamples = 480;  // 10 ms
     constexpr int kMicMaxFrameSamples = 5760;  // 120 ms Opus limit
     constexpr std::size_t kMicMaxQueued = 32;
 
@@ -4378,10 +4377,11 @@ namespace stream {
     mic_session_acquire(*session.broadcast_ref.get());
     session.mic.session_acquired = true;
 
+    platf::audio_control_t *control = nullptr;
 #ifdef _WIN32
     // Reuse the process-wide audio context so the Steam backend stays warm.
     session.mic.audio_ctx = audio::get_audio_ctx_ref();
-    auto *control = mic_audio_control(session);
+    control = mic_audio_control(session);
     if (!control) {
       BOOST_LOG(error) << "[mic] no audio control available"sv;
       session.mic.enabled = false;
@@ -4416,7 +4416,7 @@ namespace stream {
     if (!dec || err != OPUS_OK) {
       BOOST_LOG(error) << "[mic] opus_decoder_create failed: "sv << err;
       session.mic.enabled = false;
-      if (session.mic.capture_switched) {
+      if (control && session.mic.capture_switched) {
         control->restore_capture_from(session.mic.capture_snap);
         session.mic.capture_switched = false;
       }
@@ -4503,7 +4503,7 @@ namespace stream {
     }
 
     udp::endpoint peer;
-    std::array<char, 2048> buf {};
+    std::array<char, MAX_AUDIO_PACKET_SIZE> buf {};
     std::function<void(const boost::system::error_code &, std::size_t)> recv_handler;
 
     recv_handler = [&](const boost::system::error_code &ec, std::size_t bytes) {
